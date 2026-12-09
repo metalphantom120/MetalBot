@@ -100,25 +100,27 @@ client.on("interactionCreate", async interaction => {
 
 
 client.once("ready", async () => {
-  console.log(`MetalBot online: ${client.user.tag}`);
+    console.log(`MetalBot online: ${client.user.tag}`);
 
-  try {
-    const rest = new REST({ version: "10" })
-      .setToken(process.env.DISCORD_TOKEN);
+    try {
+        const rest = new REST({ version: "10" })
+            .setToken(process.env.DISCORD_TOKEN);
 
-    await rest.put(
-      Routes.applicationCommands(client.user.id),
-      {
-        body: commands.map(command => command.toJSON())
-      }
-    );
+        const applicationId = client.application.id;
 
-    console.log("Slash parancsok sikeresen regisztrálva!");
+        await rest.put(
+            Routes.applicationCommands(applicationId),
+            {
+                body: commands.map(command => command.toJSON())
+            }
+        );
 
-  } catch (error) {
-    console.error("Parancsregisztrációs hiba:", error);
-  }
+        console.log("Slash parancsok sikeresen regisztrálva!");
+    } catch (error) {
+        console.error("Parancsregisztrációs hiba:", error);
+    }
 });
 
 client.login(process.env.DISCORD_TOKEN);
+
 
