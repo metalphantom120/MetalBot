@@ -98,22 +98,11 @@ client.on("interactionCreate", async interaction => {
   }
 });
 
-
 client.once("ready", async () => {
     console.log(`MetalBot online: ${client.user.tag}`);
 
     try {
-        const rest = new REST({ version: "10" })
-            .setToken(process.env.DISCORD_TOKEN);
-
-        const applicationId = client.application.id;
-
-        await rest.put(
-            Routes.applicationCommands(applicationId),
-            {
-                body: commands.map(command => command.toJSON())
-            }
-        );
+        await client.application.commands.set(commands);
 
         console.log("Slash parancsok sikeresen regisztrálva!");
     } catch (error) {
@@ -122,5 +111,3 @@ client.once("ready", async () => {
 });
 
 client.login(process.env.DISCORD_TOKEN);
-
-
