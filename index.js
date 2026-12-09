@@ -98,7 +98,8 @@ client.on("interactionCreate", async interaction => {
   }
 });
 
-client.login(...)client.once("ready", async () => {
+
+client.once("ready", async () => {
   console.log(`MetalBot online: ${client.user.tag}`);
 
   try {
@@ -113,7 +114,11 @@ client.login(...)client.once("ready", async () => {
     );
 
     console.log("Slash parancsok sikeresen regisztrálva!");
+
   } catch (error) {
     console.error("Parancsregisztrációs hiba:", error);
   }
-});(process.env.DISCORD_TOKEN);
+});
+
+client.login(process.env.DISCORD_TOKEN);
+
