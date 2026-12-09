@@ -87,7 +87,7 @@ client.once("ready", async () => {
     console.log(`💀 MetalBot online: ${client.user.tag}`);
 
     try {
-        await client.application.commands.set(commands);
+       await client.application.commands.set(commands, "635618019317514310");
 
         console.log("🤘 PhantomZone parancsok sikeresen regisztrálva!");
 
