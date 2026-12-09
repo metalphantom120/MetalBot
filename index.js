@@ -98,4 +98,22 @@ client.on("interactionCreate", async interaction => {
   }
 });
 
-client.login(process.env.DISCORD_TOKEN);
+client.login(...)client.once("ready", async () => {
+  console.log(`MetalBot online: ${client.user.tag}`);
+
+  try {
+    const rest = new REST({ version: "10" })
+      .setToken(process.env.DISCORD_TOKEN);
+
+    await rest.put(
+      Routes.applicationCommands(client.user.id),
+      {
+        body: commands.map(command => command.toJSON())
+      }
+    );
+
+    console.log("Slash parancsok sikeresen regisztrálva!");
+  } catch (error) {
+    console.error("Parancsregisztrációs hiba:", error);
+  }
+});(process.env.DISCORD_TOKEN);
