@@ -448,7 +448,7 @@ client.on("interactionCreate", async interaction => {
                 `📁 Vizsgált csatornák és szálak: ${result.channelCount}\n` +
                 `⚠️ Kihagyott csatornák: ${result.skipped}\n` +
                 `🧹 Törlésre váró üzenetek: ${result.found.length}\n\n` +
-                `A törléshez használd a `/phantompurge-jovahagyas` parancsot, ` +
+                `A törléshez használd a /phantompurge-jovahagyas parancsot, ` + 
                 `és írd be: **TORLES**.`
             );
         } catch (error) {
