@@ -37,11 +37,15 @@ async function loadData() {
         await fs.mkdir(DATA_DIR, { recursive: true });
         const saved = JSON.parse(await fs.readFile(DATA_FILE, "utf8"));
 
-        data = {
-            delayDays: saved.delayDays || DEFAULT_DELAY_DAYS,
-            departures: saved.departures || {},
-            queue: saved.queue || []
-        };
+
+data = {
+    delayDays: saved.delayDays || DEFAULT_DELAY_DAYS,
+    departures: saved.departures || {},
+    queue: saved.queue || [],
+    scanCursors: saved.scanCursors || {},
+    scanComplete: saved.scanComplete || {}
+};
+
 
         console.log("💾 PhantomPurge adatok betöltve.");
     } catch (error) {
@@ -221,46 +225,53 @@ async function getAllMessageChannels(guild) {
     return [...result.values()];
 }
 
+
 async function scanChannel(channel, guild, members, bans, found) {
-    let before;
-    let scanned = 0;
+    data.scanCursors ||= {};
+    data.scanComplete ||= {};
 
-    while (true) {
-        const messages = await channel.messages.fetch({
-            limit: 100,
-            ...(before ? { before } : {})
-        });
+    if (data.scanComplete[channel.id]) return 0;
 
-        if (messages.size === 0) break;
+    const before = data.scanCursors[channel.id];
 
-        for (const message of messages.values()) {
-            if (message.author.bot) continue;
+    const messages = await channel.messages.fetch({
+        limit: 100,
+        ...(before ? { before } : {})
+    });
 
-            const authorId = message.author.id;
+    if (messages.size === 0) {
+        data.scanComplete[channel.id] = true;
+        delete data.scanCursors[channel.id];
+        await saveData();
+        return 0;
+    }
 
-            // Jelenlegi tagok üzeneteit soha nem vesszük fel.
-            if (members.has(authorId)) {
-                if (data.departures[authorId]) {
-                    delete data.departures[authorId];
-                }
-                continue;
+    for (const message of messages.values()) {
+        if (message.author.bot) continue;
+
+        const authorId = message.author.id;
+
+        if (members.has(authorId)) {
+            if (data.departures[authorId]) {
+                delete data.departures[authorId];
             }
+            continue;
+        }
 
-            if (!data.departures[authorId]) {
-                await recordDeparture(
-                    authorId,
-                    bans.has(authorId) ? "banned" : "left"
-                );
-            }
+        if (!data.departures[authorId]) {
+            await recordDeparture(
+                authorId,
+                bans.has(authorId) ? "banned" : "left"
+            );
+        }
 
-            const departure = data.departures[authorId];
-            if (!departure) continue;
+        const departure = data.departures[authorId];
+        if (!departure) continue;
 
-            const dueAt = departure.detectedAt +
-                data.delayDays * 24 * 60 * 60 * 1000;
+        const dueAt = departure.detectedAt +
+            data.delayDays * 24 * 60 * 60 * 1000;
 
-            if (Date.now() < dueAt) continue;
-
+        if (Date.now() >= dueAt) {
             found.push({
                 channelId: channel.id,
                 messageId: message.id,
@@ -268,39 +279,88 @@ async function scanChannel(channel, guild, members, bans, found) {
                 kind: departure.kind
             });
         }
-
-        scanned += messages.size;
-        before = messages.last().id;
-
-        if (messages.size < 100) break;
     }
 
-    return scanned;
+    if (messages.size < 100) {
+        data.scanComplete[channel.id] = true;
+        delete data.scanCursors[channel.id];
+    } else {
+        data.scanCursors[channel.id] = messages.last().id;
+    }
+
+    await saveData();
+    return messages.size;
 }
 
+
 async function createPreview(guild) {
+    data.scanCursors ||= {};
+    data.scanComplete ||= {};
+    data.queue ||= [];
+
     const members = await guild.members.fetch();
     const bans = await guild.bans.fetch();
     const channels = await getAllMessageChannels(guild);
 
+    const allComplete = channels.length > 0 &&
+        channels.every(channel => data.scanComplete[channel.id]);
+
+    if (allComplete) {
+        data.scanCursors = {};
+        data.scanComplete = {};
+    }
+
     const found = [];
     let scanned = 0;
     let skipped = 0;
+    let processedChannels = 0;
 
     for (const channel of channels) {
+        if (data.scanComplete[channel.id]) continue;
+
         try {
-            scanned += await scanChannel(channel, guild, members, bans, found);
+            scanned += await scanChannel(
+                channel, guild, members, bans, found
+            );
+            processedChannels++;
         } catch (error) {
             skipped++;
-            console.warn(`Csatorna kihagyva: ${channel.name}`, error.message);
+            console.warn(
+                `Csatorna kihagyva: ${channel.name}`,
+                error.message
+            );
         }
     }
 
-    data.queue = found;
+    const existing = new Set(
+        data.queue.map(item => `${item.channelId}:${item.messageId}`)
+    );
+
+    for (const item of found) {
+        const key = `${item.channelId}:${item.messageId}`;
+        if (!existing.has(key)) {
+            data.queue.push(item);
+            existing.add(key);
+        }
+    }
+
     await saveData();
 
-    return { found, scanned, skipped, channelCount: channels.length };
+    const completed = channels.filter(
+        channel => data.scanComplete[channel.id]
+    ).length;
+
+    return {
+        found: data.queue,
+        scanned,
+        skipped,
+        channelCount: channels.length,
+        processedChannels,
+        completed,
+        finished: completed === channels.length
+    };
 }
+
 
 client.on("interactionCreate", async interaction => {
     if (!interaction.isChatInputCommand()) return;
