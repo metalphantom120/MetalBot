@@ -238,14 +238,19 @@ async function scanChannel(channel, guild, members, bans, found) {
         limit: 100,
         ...(before ? { before } : {})
     });
+        });
 
-    if (messages.size === 0) {
-        data.scanComplete[channel.id] = true;
-        delete data.scanCursors[channel.id];
-        await saveData();
-        return 0;
-    }
+        console.log(
+            `📦 ${channel.name}: ${messages.size} üzenet | Előző kurzor: ${before || "KEZDÉS"} | Következő kurzor: ${messages.last()?.id || "NINCS"}`
+        );
 
+        if (messages.size === 0) {
+            data.scanComplete[channel.id] = true;
+            delete data.scanCursors[channel.id];
+            await saveData();
+            return 0;
+        }
+  
     for (const message of messages.values()) {
         if (message.author.bot) continue;
 
