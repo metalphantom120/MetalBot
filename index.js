@@ -315,22 +315,27 @@ async function createPreview(guild) {
     let skipped = 0;
     let processedChannels = 0;
 
-    for (const channel of channels) {
-        if (data.scanComplete[channel.id]) continue;
+   for (const channel of channels) {
+    if (data.scanComplete[channel.id]) continue;
 
-        try {
-            scanned += await scanChannel(
-                channel, guild, members, bans, found
-            );
-            processedChannels++;
-        } catch (error) {
-            skipped++;
-            console.warn(
-                `Csatorna kihagyva: ${channel.name}`,
-                error.message
-            );
-        }
+    console.log(`🔍 Vizsgálat indul: ${channel.name} (${channel.id})`);
+
+    try {
+        scanned += await scanChannel(
+            channel, guild, members, bans, found
+        );
+
+        processedChannels++;
+
+        console.log(`✅ Vizsgálat kész: ${channel.name}`);
+    } catch (error) {
+        skipped++;
+        console.warn(
+            `Csatorna kihagyva: ${channel.name}`,
+            error.message
+        );
     }
+}
 
     const existing = new Set(
         data.queue.map(item => `${item.channelId}:${item.messageId}`)
