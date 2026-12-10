@@ -441,16 +441,18 @@ client.on("interactionCreate", async interaction => {
 
         try {
             const result = await createPreview(interaction.guild);
+           
+return interaction.editReply(
+    `🔎 **PhantomPurge előnézet!**\n` +
+    `📨 Átvizsgált üzenetek ebben a körben: ${result.scanned}\n` +
+    `📁 Összes csatorna és szál: ${result.channelCount}\n` +
+    `🔄 Ebben a körben feldolgozott csatornák: ${result.processedChannels}\n` +
+    `✅ Befejezett csatornák: ${result.completed}\n` +
+    `⚠️ Kihagyott csatornák: ${result.skipped}\n` +
+    `🧹 Törlésre váró üzenetek: ${result.found.length}\n` +
+    `🏁 Teljes vizsgálat befejezve: ${result.finished ? "IGEN" : "NEM"}`
+);
 
-            return interaction.editReply(
-                `🔎 **PhantomPurge előnézet elkészült!**\n` +
-                `📨 Átvizsgált üzenetek: ${result.scanned}\n` +
-                `📁 Vizsgált csatornák és szálak: ${result.channelCount}\n` +
-                `⚠️ Kihagyott csatornák: ${result.skipped}\n` +
-                `🧹 Törlésre váró üzenetek: ${result.found.length}\n\n` +
-                `A törléshez használd a /phantompurge-jovahagyas parancsot, ` + 
-                `és írd be: **TORLES**.`
-            );
         } catch (error) {
             console.error(error);
             return interaction.editReply(
